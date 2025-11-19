@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zero-Cost Wikipedia AI Demo</title>
+<style>
+:root{--bg:#071024;--card:rgba(255,255,255,0.04);--accent:#60a5fa;--muted:#9fb2c8}
+html,body{margin:0;height:100%;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:radial-gradient(1200px 400px at 10% 10%, rgba(96,165,250,0.06), transparent), linear-gradient(180deg,#031028 0%, #071f3a 100%);color:#e8f2fb}
+.container{max-width:900px;margin:20px auto;padding:20px}
+.card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 10px 30px rgba(2,6,23,0.6);margin-bottom:20px}
+.input{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+button.primary{background:linear-gradient(90deg,var(--accent),#3b82f6);border:none;padding:10px 12px;border-radius:10px;color:#022;cursor:pointer;font-weight:700}
+.result{margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(96,165,250,0.04), rgba(59,130,246,0.02))}
+.source{padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:8px}
+pre{white-space:pre-wrap;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Zero-Cost Wikipedia AI Demo</h1>
+<p>Ask questions about the demo pages (Einstein, SpaceX, Python, Everest, Taj Mahal).</p>
+<div class="card">
+<input id="query" class="input" placeholder="Type your question here">
+<button id="askBtn" class="primary">Ask</button>
+<div id="status" style="margin-top:8px;color:var(--muted)">Idle</div>
+</div>
+<div class="card" id="results" style="display:none">
+<h2>Answer</h2>
+<div id="answer" class="result">—</div>
+<div id="sourcesList"></div>
+</div>
+</div>
+<script>
+async function loadJSON(url){const r=await fetch(url);return await r.json();}
+let manifest=[], chunks={};
+(async()=>{manifest=await loadJSON('manifest.json');for(const m of manifest){chunks[m.id]=await loadJSON('chunks/'+m.id+'.json');}})();
+function tokenize(s){return s.toLowerCase().split(/\W+/).filter(Boolean);}
+const inverted={};
+function buildIndex(){manifest.forEach(m=>{const terms=new Set(tokenize(m.title+' '+m.short));terms.forEach(t=>{if(!inverted[t]) inverted[t]=new Set(); inverted[t].add(m.id);});});}
+setTimeout(buildIndex,500);
+const askBtn=document.getElementById('askBtn');const queryInput=document.getElementById('query');
+const statusEl=document.getElementById('status');const resultsDiv=document.getElementById('results');
+const answerEl=document.getElementById('answer');const sourcesList=document.getElementById('sourcesList');
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+askBtn.addEventListener('click',()=>{
+const q=queryInput.value.trim();if(!q){statusEl.textContent='Type a question';return;}
+statusEl.textContent='Searching...';
+let scores={};const qterms=tokenize(q);
+qterms.forEach(t=>{const ids=inverted[t];if(ids)ids.forEach(id=>{scores[id]=(scores[id]||0)+1});});
+let candidates=Object.keys(scores).map(id=>({id,score:scores[id]}));
+if(candidates.length===0){manifest.forEach(m=>{if(m.title.toLowerCase().includes(q.toLowerCase())) candidates.push({id:m.id,score:1});});}
+candidates.sort((a,b)=>b.score-b.score);candidates=candidates.slice(0,5);
+const passages=[];candidates.forEach(c=>{const chunk=chunks[c.id];if(chunk) chunk.sections.forEach(sec=>{let score=0;qterms.forEach(qt=>{if(sec.text.toLowerCase().includes(qt)) score+=1;});passages.push({score,text:sec.text,title:chunk.title,pageUrl:chunk.pageUrl});});});
+passages.sort((a,b)=>b.score-b.score);const top=passages.slice(0,3);
+answerEl.textContent=top.map(p=>p.text).join('\n\n')||'No answer found';
+sourcesList.innerHTML=top.map(p=>`<div class="source"><strong>${escapeHtml(p.title)}</strong> <a href="${escapeHtml(p.pageUrl)}" target="_blank">Open</a><pre>${escapeHtml(p.text)}</pre></div>`).join('');
+resultsDiv.style.display='block';statusEl.textContent='Done';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "einstein_0",
+    "title": "Albert Einstein",
+    "short": "Albert Einstein was a theoretical physicist..."
+  },
+  {
+    "id": "spacex_0",
+    "title": "SpaceX",
+    "short": "SpaceX is an American aerospace company..."
+  },
+  {
+    "id": "python_0",
+    "title": "Python (programming language)",
+    "short": "Python is a high-level programming language..."
+  },
+  {
+    "id": "everest_0",
+    "title": "Mount Everest",
+    "short": "Mount Everest is Earth's highest mountain..."
+  },
+  {
+    "id": "tajmahal_0",
+    "title": "Taj Mahal",
+    "short": "The Taj Mahal is an ivory-white marble mausoleum..."
+  }
+]
